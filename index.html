@@ -50,7 +50,7 @@ body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;back
 #toolsBack.active,#optionsBack.active,#creditsBack.active{color:var(--menu-color-active);text-shadow:2px 2px 3px rgba(0,0,0,.9),0 0 16px rgba(163,196,239,.6);}
 .back-arrow{height:70px;position:absolute;left:-10px;top:-50%;transform:translateY(10%);display:none;}
 #toolsBack.active .back-arrow,#optionsBack.active .back-arrow,#creditsBack.active .back-arrow{display:inline-block;}
-#creditsMenu{position:absolute;bottom:0;width:100%;text-align:center;font-size:clamp(16px,2.5vw,22px);color:#bbb;overflow:hidden;}
+#creditsMenu{position:absolute;bottom:0;left:0;transform:translateY(-50%) translateX(3px);width:100%;text-align:center;font-size:clamp(16px,2.5vw,22px);color:#bbb;overflow:hidden;}
 #creditsWrapper{display:flex;flex-direction:column;gap:20px;animation:scrollUp 70s linear infinite;}
 .credit-line{opacity:1;animation:fadeOutTop 25s linear forwards;}
 .credit-line:nth-child(1){animation-delay:20s;}
@@ -78,7 +78,7 @@ body::after{content:"";position:fixed;inset:0;z-index:4;pointer-events:none;back
 <div id="title">Main Menu</div>
 <img src="back8.png" id="cornerLogo" class="back8" alt="Logo" />
 <audio id="musicAudio" loop><source src="Music.mp3" type="audio/mpeg"></audio>
-<audio id="creditsAudio" loop><source src="Credits.mp3" type="audio/mp3"></audio>
+<audio id="creditsAudio" loop><source src="Credits.mp3" type="audio/mpeg"></audio>
 <div id="mainMenu" class="menu active">
 <div class="menu-item" onclick="openTools()"><img src="arrow.png" class="arrow" alt=">"> Select Tools</div>
 <div class="menu-item" onclick="openOptions()"><img src="arrow.png" class="arrow arrow-options" alt=">"> Options</div>
@@ -258,7 +258,8 @@ if(audioToggle.textContent==="On"){
 musicAudio.pause();
 creditsAudio.currentTime=0;
 creditsAudio.volume=musicAudio.volume;
-creditsAudio.play();
+const cp=creditsAudio.play();
+if(cp&&cp.catch){cp.catch(()=>{creditsAudio.load();const r=creditsAudio.play();if(r&&r.catch)r.catch(()=>{});});}
 }
 }
 function backToMain(){
@@ -339,7 +340,21 @@ document.querySelectorAll('.menu-item, #toolsBack, #optionsBack, #creditsBack').
 volumeRow.classList.add('active');
 saveAudioSettings();
 }
-setVolumeFromIndex(levels.length-1);
+let savedOn=null;
+let savedIdx=levels.length-1;
+try{
+savedOn=localStorage.getItem("audioOn");
+const sv=parseFloat(localStorage.getItem("audioVolume"));
+if(sv>0&&sv<=1)savedIdx=Math.max(0,Math.min(levels.length-1,Math.round(sv*levels.length)-1));
+}catch(_){}
+setVolumeFromIndex(savedIdx);
+function loadSettings(){
+if(savedOn==="Off"){
+audioToggle.textContent="Off";
+audioToggle.classList.add("active");
+musicAudio.pause();
+}
+}
 const imagesToPreload=["back8.png","back3.png","back6.png","back2.png","arrow.png","Cursor.png"];
 let loadedImages=0;
 function preloadAssets(){
